@@ -43,7 +43,7 @@ async function baglan(){
 hata('');
 if(!navigator.bluetooth){hata('Bu tarayıcı Bluetooth desteklemiyor. Android Chrome kullan.');return;}
 try{
-const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Sapka'}],optionalServices:[SVC]});
+const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
 d.addEventListener('gattserverdisconnected',()=>{$('durum').textContent='Bağlantı koptu';$('durum').className='';$('panel').hidden=true;$('bagla').hidden=false;});
 const s=await (await d.gatt.connect()).getPrimaryService(SVC);
 const dur=await s.getCharacteristic(DUR);
@@ -52,9 +52,9 @@ const a=new TextDecoder().decode(await ayr.readValue()).split(',');
 $('tol').value=a[0];$('gec').value=a[1];$('fr').value=a[2];$('akt').checked=a[3]==='1';etiket();
 dur.addEventListener('characteristicvaluechanged',e=>{
 const p=new TextDecoder().decode(e.target.value).split(',');
-const k=p[3]==='1';
-$('durum').textContent=k?'Konum dışı':'Normal';
-$('durum').className=k?'kotu':'iyi';
+const k=p[3]==='1',s=p[4]==='1';
+$('durum').textContent=!s?'Beklemede: konumu kaydet':(k?'Konum dışı':'Normal');
+$('durum').className=!s?'':(k?'kotu':'iyi');
 $('xyz').textContent='X '+p[0]+'  Y '+p[1]+'  Z '+p[2];
 });
 await dur.startNotifications();
