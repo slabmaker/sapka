@@ -3,71 +3,44 @@
 <head>
 <meta charset="utf-8">
 <title>Şapka Alarmı</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#e8edee;--surface:#f6f8f8;--ink:#12262b;--muted:#5b6d72;--line:#c5d0d2;--signal:#f0b400;--alert:#d1391c;--ok:#1d7a55;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#14201f;--surface:#1c2c2b;--ink:#e6efee;--muted:#93a8a6;--line:#35494a;--signal:#f5c32c;--alert:#ff6a4d;--ok:#4cc794}}
+:root{--bg:#fff;--ink:#111;--muted:#666;--line:#ccc;--btn:#111;--btnink:#fff;--alert:#c00;--ok:#080}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#eee;--muted:#999;--line:#444;--btn:#eee;--btnink:#111;--alert:#ff6a5a;--ok:#5c5}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
-main{max-width:460px;margin:0 auto;padding:20px 18px 32px}
-h1{font-size:1.5rem;font-weight:800;margin:0 0 2px;letter-spacing:-.01em}
-.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
-button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:13px 16px;font-weight:600;color:var(--ink);background:var(--surface);border:1.5px solid var(--line)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
-#connect{width:100%;background:var(--signal);color:#12262b;border-color:transparent;font-weight:800;font-size:1.05rem}
-.status{display:flex;align-items:center;gap:8px;margin:12px 0 18px;color:var(--muted);font-size:.92rem}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
-.on .dot{background:var(--ok)}
-.gauge{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
-svg{display:block;width:100%;height:auto}
-.grid{stroke:var(--line);stroke-width:1}
-#zone{fill:color-mix(in srgb,var(--ok) 14%,transparent);stroke:var(--ok);stroke-width:2;transition:all .15s}
-#bubble{fill:var(--ink);transition:fill .15s}
-.out #zone{stroke:var(--alert);fill:color-mix(in srgb,var(--alert) 14%,transparent)}
-.out #bubble{fill:var(--alert)}
-.read{display:flex;justify-content:space-between;margin-top:8px;font-variant-numeric:tabular-nums;font-weight:600}
-.read span{color:var(--muted);font-weight:400}
-.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:10px}
-input[type=range]{width:100%;accent-color:var(--signal)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hint{color:var(--muted);font-size:.85rem;margin:10px 0 0}
-#err{color:var(--alert);font-size:.9rem;margin:0 0 12px;min-height:1.2em}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:420px;margin:0 auto;padding:24px 18px}
+h1{font-size:1.3rem;margin:0 0 16px}
+button{display:block;width:100%;font:inherit;font-weight:600;padding:14px;margin:0 0 10px;border:0;background:var(--btn);color:var(--btnink);cursor:pointer}
+button.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.35;cursor:not-allowed}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.row span:first-child{color:var(--muted)}
+input[type=range]{width:100%;margin:6px 0 16px}
+#err{color:var(--alert);min-height:1.4em;margin:8px 0}
+.out{color:var(--alert);font-weight:700}
+.in{color:var(--ok);font-weight:700}
+small{color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
 <h1>Şapka alarmı</h1>
-<p class="sub">Şapka referans duruşundan eşikten fazla eğilince buzzer öter.</p>
 
 <button id="connect">Şapkaya bağlan</button>
-<div class="status" id="status"><span class="dot"></span><span id="stext">Bağlı değil</span></div>
+<div class="row"><span>Bağlantı</span><span id="stext">Bağlı değil</span></div>
+<div class="row"><span>Alarm</span><span id="astate">Kurulu değil</span></div>
+<div class="row"><span>Durum</span><span id="pos">–</span></div>
+<div class="row"><span>Öne/arkaya</span><span><b id="p">–</b>°</span></div>
+<div class="row"><span>Yana</span><span><b id="r">–</b>°</span></div>
 <p id="err" role="alert"></p>
 
-<div class="gauge" id="gauge">
-<svg viewBox="-110 -110 220 220" role="img" aria-label="Eğim göstergesi">
-<line class="grid" x1="-100" y1="0" x2="100" y2="0"/><line class="grid" x1="0" y1="-100" x2="0" y2="100"/>
-<rect class="grid" x="-100" y="-100" width="200" height="200" fill="none"/>
-<rect id="zone" x="-33" y="-33" width="66" height="66" rx="4"/>
-<circle id="bubble" cx="0" cy="0" r="9"/>
-</svg>
-<div class="read"><div><span>Öne/arkaya </span><b id="p">–</b>°</div><div><span>Yana </span><b id="r">–</b>°</div></div>
-</div>
-
-<div class="panel">
-<label for="thr"><span>Eşik açısı</span><span><b id="tv">20</b>°</span></label>
+<label for="thr">Eşik açısı: <b id="tv">20</b>°</label>
 <input type="range" id="thr" min="5" max="90" value="20">
-<p class="hint">Kare, güvenli bölgeyi gösterir. Nokta karenin dışına çıkıp 1,5 saniye kalırsa alarm çalar.</p>
-</div>
 
-<div class="row">
 <button id="cal" disabled>Konumu kaydet</button>
-<button id="arm" disabled>Alarmı kapat</button>
-</div>
-<p id="astate" class="hint">Alarm kurulu değil. Şapka başınızdayken doğru konumda “Konumu kaydet”e basın; o andan sonra bu konumun dışına çıkarsanız buzzer çalar.</p>
+<button id="arm" class="alt" disabled>Alarmı kapat</button>
+<small>Şapka başınızdayken doğru konumda “Konumu kaydet”e basın. Sonrasında bu konumdan eşikten fazla uzaklaşıp 1,5 saniye kalırsanız buzzer çalar.</small>
 </main>
 
 <script>
@@ -76,26 +49,22 @@ CMD="beb5483e-36e1-4688-b7f5-ea07361b26a8",
 THR="beb5483e-36e1-4688-b7f5-ea07361b26a9",
 STA="beb5483e-36e1-4688-b7f5-ea07361b26aa";
 var $=function(i){return document.getElementById(i)};
-var dev=null,cmdC=null,thrC=null,armed=false,thr=20,SCALE=60;
+var dev=null,cmdC=null,thrC=null,armed=false,thr=20;
 
 function err(m){$("err").textContent=m||""}
-function setArmed(a){armed=a;var b=$("arm");b.textContent=a?"Alarmı kapat":"Alarm kapalı";b.disabled=!a;
-$("astate").textContent=a?"Alarm kurulu. Kaydedilen konumun dışına çıkarsanız buzzer çalar.":"Alarm kurulu değil. Şapka başınızdayken doğru konumda “Konumu kaydet”e basın.";
-if(!a)$("gauge").className="gauge"}
-function setConn(on,t){$("status").className="status"+(on?" on":"");$("stext").textContent=t;
-["cal","arm"].forEach(function(i){$(i).disabled=!on});$("connect").textContent=on?"Bağlantıyı kes":"Şapkaya bağlan"}
-function drawZone(){var h=Math.min(thr,SCALE)/SCALE*100;var z=$("zone");
-z.setAttribute("x",-h);z.setAttribute("y",-h);z.setAttribute("width",h*2);z.setAttribute("height",h*2)}
-function clamp(v){return Math.max(-100,Math.min(100,v/SCALE*100))}
+function setArmed(a){armed=a;$("astate").textContent=a?"Kurulu":"Kurulu değil";
+$("arm").disabled=!a||!cmdC;if(!a)setPos("–","")}
+function setPos(t,c){var e=$("pos");e.textContent=t;e.className=c}
+function setConn(on,t){$("stext").textContent=t;$("cal").disabled=!on;$("arm").disabled=!on||!armed;
+$("connect").textContent=on?"Bağlantıyı kes":"Şapkaya bağlan"}
 function show(p,r){$("p").textContent=p;$("r").textContent=r;
-var b=$("bubble");b.setAttribute("cx",clamp(r));b.setAttribute("cy",clamp(p));
-$("gauge").className="gauge"+((armed&&(Math.abs(p)>thr||Math.abs(r)>thr))?" out":"")}
+if(armed){var o=Math.abs(p)>thr||Math.abs(r)>thr;setPos(o?"Dışarıda":"İçeride",o?"out":"in")}}
 function onStatus(e){var s=new TextDecoder().decode(e.target.value).split(",");
 if(s.length>=2){if(s.length>2)setArmed(s[2]==="1");show(parseFloat(s[0]),parseFloat(s[1]))}}
 
 async function connect(){
  err("");
- if(!navigator.bluetooth){err("Bu tarayıcı Web Bluetooth desteklemiyor. Android’de veya bilgisayarda Chrome kullanın (iPhone Safari desteklemez).");return}
+ if(!navigator.bluetooth){err("Bu tarayıcı Web Bluetooth desteklemiyor. Android'de veya bilgisayarda Chrome kullanın (iPhone Safari desteklemez).");return}
  try{
   dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
   dev.addEventListener("gattserverdisconnected",function(){setConn(false,"Bağlantı koptu");cmdC=thrC=null});
@@ -106,22 +75,20 @@ async function connect(){
   st.addEventListener("characteristicvaluechanged",onStatus);
   await st.startNotifications();
   await thrC.writeValue(Uint8Array.of(thr));
-  setConn(true,"Bağlı: "+(dev.name||"Sapka-Alarm"));
+  setConn(true,"Bağlı");
  }catch(e){
   setConn(false,"Bağlı değil");
   if(e.name==="NotFoundError")return;
-  err("Bağlanılamadı: "+e.message+(e.name==="SecurityError"?" Sayfayı tarayıcının kendi sekmesinde açıp tekrar deneyin.":""));
+  err("Bağlanılamadı: "+e.message);
  }
 }
 async function send(c,v){try{await c.writeValue(v)}catch(e){err("Gönderilemedi: "+e.message)}}
 
-$("connect").onclick=function(){
- if(dev&&dev.gatt.connected){dev.gatt.disconnect()}else{connect()}};
+$("connect").onclick=function(){if(dev&&dev.gatt.connected){dev.gatt.disconnect()}else{connect()}};
 $("cal").onclick=function(){if(cmdC){send(cmdC,Uint8Array.of(67));setArmed(true);show(0,0)}};
 $("arm").onclick=function(){if(cmdC){send(cmdC,Uint8Array.of(48));setArmed(false)}};
-$("thr").oninput=function(){thr=+this.value;$("tv").textContent=thr;drawZone()};
+$("thr").oninput=function(){thr=+this.value;$("tv").textContent=thr};
 $("thr").onchange=function(){if(thrC)send(thrC,Uint8Array.of(thr))};
-drawZone();
 </script>
 </body>
 </html>
