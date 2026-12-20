@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Şapka Paneli</title>
+<style>
+body{margin:0;font:16px system-ui,sans-serif;background:#eef1f4;color:#14202b}
+main{max-width:30rem;margin:auto;padding:1rem}
+section{background:#fff;border-radius:10px;padding:1rem;margin-bottom:.8rem}
+#durum{font-size:1.6rem;font-weight:700}
+.kotu{color:#c2410c}.iyi{color:#0f766e}
+button{width:100%;padding:.85rem;border:0;border-radius:8px;background:#0f766e;color:#fff;font:inherit;font-weight:600}
+input[type=range]{width:100%}
+.s{display:flex;justify-content:space-between}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Şapka paneli</h1>
+<section>
+<div id="durum">Bağlı değil</div><div id="xyz"></div>
+<p id="hata" class="kotu" hidden></p>
+<button id="bagla" onclick="baglan()">Şapkaya bağlan</button>
+</section>
+<div id="panel" hidden>
+<section class="s"><b>Buzzer</b><input type="checkbox" id="akt" onchange="yaz('b'+(this.checked?1:0))"></section>
+<section><button onclick="yaz('k')">Şu anki konumu normal yap</button></section>
+<section><div class="s"><span>Hassasiyet payı</span><b><span id="tolE"></span> m/s²</b></div>
+<input type="range" id="tol" min="0.5" max="10" step="0.5" oninput="degis('t',this)"><small>Küçük değer = daha kolay öter</small></section>
+<section><div class="s"><span>Gecikme</span><b><span id="gecE"></span> ms</b></div>
+<input type="range" id="gec" min="0" max="3000" step="100" oninput="degis('g',this)"></section>
+<section><div class="s"><span>Ses frekansı</span><b><span id="frE"></span> Hz</b></div>
+<input type="range" id="fr" min="500" max="4000" step="100" oninput="degis('f',this)"></section>
+</div></main>
+<script>
+const SVC='4fafc201-1fb5-459e-8fcc-c5c9c331914b',
+DUR='beb5483e-36e1-4688-b7f5-ea07361b26a8',
+AYR='beb5483e-36e1-4688-b7f5-ea07361b26a9';
+const $=id=>document.getElementById(id);
+let ayr,kuyruk=Promise.resolve(),zaman={};
+function yaz(s){kuyruk=kuyruk.then(()=>ayr.writeValue(new TextEncoder().encode(s))).catch(e=>hata(e.message));}
+function degis(k,el){etiket();clearTimeout(zaman[k]);zaman[k]=setTimeout(()=>yaz(k+el.value),150);}
+function etiket(){$('tolE').textContent=$('tol').value;$('gecE').textContent=$('gec').value;$('frE').textContent=$('fr').value;}
+function hata(m){$('hata').textContent=m;$('hata').hidden=!m;}
+async function baglan(){
+hata('');
+if(!navigator.bluetooth){hata('Bu tarayıcı Bluetooth desteklemiyor. Android Chrome kullan.');return;}
+try{
+const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Sapka'}],optionalServices:[SVC]});
+d.addEventListener('gattserverdisconnected',()=>{$('durum').textContent='Bağlantı koptu';$('durum').className='';$('panel').hidden=true;$('bagla').hidden=false;});
+const s=await (await d.gatt.connect()).getPrimaryService(SVC);
+const dur=await s.getCharacteristic(DUR);
+ayr=await s.getCharacteristic(AYR);
+const a=new TextDecoder().decode(await ayr.readValue()).split(',');
+$('tol').value=a[0];$('gec').value=a[1];$('fr').value=a[2];$('akt').checked=a[3]==='1';etiket();
+dur.addEventListener('characteristicvaluechanged',e=>{
+const p=new TextDecoder().decode(e.target.value).split(',');
+const k=p[3]==='1';
+$('durum').textContent=k?'Konum dışı':'Normal';
+$('durum').className=k?'kotu':'iyi';
+$('xyz').textContent='X '+p[0]+'  Y '+p[1]+'  Z '+p[2];
+});
+await dur.startNotifications();
+$('bagla').hidden=true;$('panel').hidden=false;
+}catch(e){if(e.name!=='NotFoundError')hata('Bağlanamadı: '+e.message);}
+}
+</script></body></html>
