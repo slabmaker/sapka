@@ -1,64 +1,127 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Şapka Paneli</title>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Şapka Alarmı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
-body{margin:0;font:16px system-ui,sans-serif;background:#eef1f4;color:#14202b}
-main{max-width:30rem;margin:auto;padding:1rem}
-section{background:#fff;border-radius:10px;padding:1rem;margin-bottom:.8rem}
-#durum{font-size:1.6rem;font-weight:700}
-.kotu{color:#c2410c}.iyi{color:#0f766e}
-button{width:100%;padding:.85rem;border:0;border-radius:8px;background:#0f766e;color:#fff;font:inherit;font-weight:600}
-input[type=range]{width:100%}
-.s{display:flex;justify-content:space-between}
-[hidden]{display:none!important}
-</style></head><body><main>
-<h1>Şapka paneli</h1>
-<section>
-<div id="durum">Bağlı değil</div><div id="xyz"></div>
-<p id="hata" class="kotu" hidden></p>
-<button id="bagla" onclick="baglan()">Şapkaya bağlan</button>
-</section>
-<div id="panel" hidden>
-<section class="s"><b>Buzzer</b><input type="checkbox" id="akt" onchange="yaz('b'+(this.checked?1:0))"></section>
-<section><button onclick="yaz('k')">Şu anki konumu normal yap</button></section>
-<section><div class="s"><span>Hassasiyet payı</span><b><span id="tolE"></span> m/s²</b></div>
-<input type="range" id="tol" min="0.5" max="10" step="0.5" oninput="degis('t',this)"><small>Küçük değer = daha kolay öter</small></section>
-<section><div class="s"><span>Gecikme</span><b><span id="gecE"></span> ms</b></div>
-<input type="range" id="gec" min="0" max="3000" step="100" oninput="degis('g',this)"></section>
-<section><div class="s"><span>Ses frekansı</span><b><span id="frE"></span> Hz</b></div>
-<input type="range" id="fr" min="500" max="4000" step="100" oninput="degis('f',this)"></section>
-</div></main>
+:root{--bg:#e8edee;--surface:#f6f8f8;--ink:#12262b;--muted:#5b6d72;--line:#c5d0d2;--signal:#f0b400;--alert:#d1391c;--ok:#1d7a55;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#14201f;--surface:#1c2c2b;--ink:#e6efee;--muted:#93a8a6;--line:#35494a;--signal:#f5c32c;--alert:#ff6a4d;--ok:#4cc794}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:460px;margin:0 auto;padding:20px 18px 32px}
+h1{font-size:1.5rem;font-weight:800;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:13px 16px;font-weight:600;color:var(--ink);background:var(--surface);border:1.5px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#connect{width:100%;background:var(--signal);color:#12262b;border-color:transparent;font-weight:800;font-size:1.05rem}
+.status{display:flex;align-items:center;gap:8px;margin:12px 0 18px;color:var(--muted);font-size:.92rem}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.on .dot{background:var(--ok)}
+.gauge{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+svg{display:block;width:100%;height:auto}
+.grid{stroke:var(--line);stroke-width:1}
+#zone{fill:color-mix(in srgb,var(--ok) 14%,transparent);stroke:var(--ok);stroke-width:2;transition:all .15s}
+#bubble{fill:var(--ink);transition:fill .15s}
+.out #zone{stroke:var(--alert);fill:color-mix(in srgb,var(--alert) 14%,transparent)}
+.out #bubble{fill:var(--alert)}
+.read{display:flex;justify-content:space-between;margin-top:8px;font-variant-numeric:tabular-nums;font-weight:600}
+.read span{color:var(--muted);font-weight:400}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:10px}
+input[type=range]{width:100%;accent-color:var(--signal)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+#err{color:var(--alert);font-size:.9rem;margin:0 0 12px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+<h1>Şapka alarmı</h1>
+<p class="sub">Şapka referans duruşundan eşikten fazla eğilince buzzer öter.</p>
+
+<button id="connect">Şapkaya bağlan</button>
+<div class="status" id="status"><span class="dot"></span><span id="stext">Bağlı değil</span></div>
+<p id="err" role="alert"></p>
+
+<div class="gauge" id="gauge">
+<svg viewBox="-110 -110 220 220" role="img" aria-label="Eğim göstergesi">
+<line class="grid" x1="-100" y1="0" x2="100" y2="0"/><line class="grid" x1="0" y1="-100" x2="0" y2="100"/>
+<rect class="grid" x="-100" y="-100" width="200" height="200" fill="none"/>
+<rect id="zone" x="-33" y="-33" width="66" height="66" rx="4"/>
+<circle id="bubble" cx="0" cy="0" r="9"/>
+</svg>
+<div class="read"><div><span>Öne/arkaya </span><b id="p">–</b>°</div><div><span>Yana </span><b id="r">–</b>°</div></div>
+</div>
+
+<div class="panel">
+<label for="thr"><span>Eşik açısı</span><span><b id="tv">20</b>°</span></label>
+<input type="range" id="thr" min="5" max="90" value="20">
+<p class="hint">Kare, güvenli bölgeyi gösterir. Nokta karenin dışına çıkıp 1,5 saniye kalırsa alarm çalar.</p>
+</div>
+
+<div class="row">
+<button id="cal" disabled>Konumu kaydet</button>
+<button id="arm" disabled>Alarmı kapat</button>
+</div>
+<p id="astate" class="hint">Alarm kurulu değil. Şapka başınızdayken doğru konumda “Konumu kaydet”e basın; o andan sonra bu konumun dışına çıkarsanız buzzer çalar.</p>
+</main>
+
 <script>
-const SVC='4fafc201-1fb5-459e-8fcc-c5c9c331914b',
-DUR='beb5483e-36e1-4688-b7f5-ea07361b26a8',
-AYR='beb5483e-36e1-4688-b7f5-ea07361b26a9';
-const $=id=>document.getElementById(id);
-let ayr,kuyruk=Promise.resolve(),zaman={};
-function yaz(s){kuyruk=kuyruk.then(()=>ayr.writeValue(new TextEncoder().encode(s))).catch(e=>hata(e.message));}
-function degis(k,el){etiket();clearTimeout(zaman[k]);zaman[k]=setTimeout(()=>yaz(k+el.value),150);}
-function etiket(){$('tolE').textContent=$('tol').value;$('gecE').textContent=$('gec').value;$('frE').textContent=$('fr').value;}
-function hata(m){$('hata').textContent=m;$('hata').hidden=!m;}
-async function baglan(){
-hata('');
-if(!navigator.bluetooth){hata('Bu tarayıcı Bluetooth desteklemiyor. Android Chrome kullan.');return;}
-try{
-const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
-d.addEventListener('gattserverdisconnected',()=>{$('durum').textContent='Bağlantı koptu';$('durum').className='';$('panel').hidden=true;$('bagla').hidden=false;});
-const s=await (await d.gatt.connect()).getPrimaryService(SVC);
-const dur=await s.getCharacteristic(DUR);
-ayr=await s.getCharacteristic(AYR);
-const a=new TextDecoder().decode(await ayr.readValue()).split(',');
-$('tol').value=a[0];$('gec').value=a[1];$('fr').value=a[2];$('akt').checked=a[3]==='1';etiket();
-dur.addEventListener('characteristicvaluechanged',e=>{
-const p=new TextDecoder().decode(e.target.value).split(',');
-const k=p[3]==='1',s=p[4]==='1';
-$('durum').textContent=!s?'Beklemede: konumu kaydet':(k?'Konum dışı':'Normal');
-$('durum').className=!s?'':(k?'kotu':'iyi');
-$('xyz').textContent='X '+p[0]+'  Y '+p[1]+'  Z '+p[2];
-});
-await dur.startNotifications();
-$('bagla').hidden=true;$('panel').hidden=false;
-}catch(e){if(e.name!=='NotFoundError')hata('Bağlanamadı: '+e.message);}
+var SVC="4fafc201-1fb5-459e-8fcc-c5c9c331914b",
+CMD="beb5483e-36e1-4688-b7f5-ea07361b26a8",
+THR="beb5483e-36e1-4688-b7f5-ea07361b26a9",
+STA="beb5483e-36e1-4688-b7f5-ea07361b26aa";
+var $=function(i){return document.getElementById(i)};
+var dev=null,cmdC=null,thrC=null,armed=false,thr=20,SCALE=60;
+
+function err(m){$("err").textContent=m||""}
+function setArmed(a){armed=a;var b=$("arm");b.textContent=a?"Alarmı kapat":"Alarm kapalı";b.disabled=!a;
+$("astate").textContent=a?"Alarm kurulu. Kaydedilen konumun dışına çıkarsanız buzzer çalar.":"Alarm kurulu değil. Şapka başınızdayken doğru konumda “Konumu kaydet”e basın.";
+if(!a)$("gauge").className="gauge"}
+function setConn(on,t){$("status").className="status"+(on?" on":"");$("stext").textContent=t;
+["cal","arm"].forEach(function(i){$(i).disabled=!on});$("connect").textContent=on?"Bağlantıyı kes":"Şapkaya bağlan"}
+function drawZone(){var h=Math.min(thr,SCALE)/SCALE*100;var z=$("zone");
+z.setAttribute("x",-h);z.setAttribute("y",-h);z.setAttribute("width",h*2);z.setAttribute("height",h*2)}
+function clamp(v){return Math.max(-100,Math.min(100,v/SCALE*100))}
+function show(p,r){$("p").textContent=p;$("r").textContent=r;
+var b=$("bubble");b.setAttribute("cx",clamp(r));b.setAttribute("cy",clamp(p));
+$("gauge").className="gauge"+((armed&&(Math.abs(p)>thr||Math.abs(r)>thr))?" out":"")}
+function onStatus(e){var s=new TextDecoder().decode(e.target.value).split(",");
+if(s.length>=2){if(s.length>2)setArmed(s[2]==="1");show(parseFloat(s[0]),parseFloat(s[1]))}}
+
+async function connect(){
+ err("");
+ if(!navigator.bluetooth){err("Bu tarayıcı Web Bluetooth desteklemiyor. Android’de veya bilgisayarda Chrome kullanın (iPhone Safari desteklemez).");return}
+ try{
+  dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+  dev.addEventListener("gattserverdisconnected",function(){setConn(false,"Bağlantı koptu");cmdC=thrC=null});
+  setConn(false,"Bağlanılıyor…");
+  var s=await dev.gatt.connect(),sv=await s.getPrimaryService(SVC);
+  cmdC=await sv.getCharacteristic(CMD);thrC=await sv.getCharacteristic(THR);
+  var st=await sv.getCharacteristic(STA);
+  st.addEventListener("characteristicvaluechanged",onStatus);
+  await st.startNotifications();
+  await thrC.writeValue(Uint8Array.of(thr));
+  setConn(true,"Bağlı: "+(dev.name||"Sapka-Alarm"));
+ }catch(e){
+  setConn(false,"Bağlı değil");
+  if(e.name==="NotFoundError")return;
+  err("Bağlanılamadı: "+e.message+(e.name==="SecurityError"?" Sayfayı tarayıcının kendi sekmesinde açıp tekrar deneyin.":""));
+ }
 }
-</script></body></html>
+async function send(c,v){try{await c.writeValue(v)}catch(e){err("Gönderilemedi: "+e.message)}}
+
+$("connect").onclick=function(){
+ if(dev&&dev.gatt.connected){dev.gatt.disconnect()}else{connect()}};
+$("cal").onclick=function(){if(cmdC){send(cmdC,Uint8Array.of(67));setArmed(true);show(0,0)}};
+$("arm").onclick=function(){if(cmdC){send(cmdC,Uint8Array.of(48));setArmed(false)}};
+$("thr").oninput=function(){thr=+this.value;$("tv").textContent=thr;drawZone()};
+$("thr").onchange=function(){if(thrC)send(thrC,Uint8Array.of(thr))};
+drawZone();
+</script>
+</body>
+</html>
